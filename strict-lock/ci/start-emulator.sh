@@ -21,7 +21,7 @@ echo no | "$MANAGER/avdmanager" create avd --force -n strictlock -k "$IMAGE" -d 
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/strictlock.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/strictlock.avd/config.ini"
 nohup "$SDK/emulator/emulator" -avd strictlock -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
-  -no-snapshot -camera-back none -camera-front none -memory 4096 > /tmp/emulator.log 2>&1 &
+  -no-snapshot -camera-back none -camera-front none -memory 6144 -cores 4 > /tmp/emulator.log 2>&1 &
 PID=$!
 for _ in $(seq 150); do
   if ! kill -0 "$PID" 2> /dev/null; then

@@ -85,8 +85,13 @@ came_back() { # text, then an am start command: the page must be covered and Foc
   check "$text: the cover goes away once Focus is back" within 5 not_covering
 }
 
-adb install -r apks/app/build/outputs/apk/debug/app-debug.apk > /dev/null || { echo "::error::StrictLock did not install"; exit 1; }
-adb install -r apks/e2e-victim/build/outputs/apk/debug/e2e-victim-debug.apk > /dev/null || { echo "::error::The test app did not install"; exit 1; }
+# A freshly started emulator can restart its system once, so installing is tried for a while.
+put() { adb install -r "$1" > /tmp/install.txt 2>&1; }
+for apk in apks/app/build/outputs/apk/debug/app-debug.apk apks/e2e-victim/build/outputs/apk/debug/e2e-victim-debug.apk; do
+  within 180 put "$apk" || { head -5 /tmp/install.txt; echo "::error::$apk did not install"; exit 1; }
+done
+booted() { [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '')" = 1 ]; }
+within 60 booted; sleep 5
 adb shell svc power stayon true
 adb shell locksettings set-disabled true > /dev/null 2>&1
 adb shell wm dismiss-keyguard
@@ -205,7 +210,6 @@ came_back "Blocked app after the kill" -n $VICTIM_UI
 A="$(remaining)"
 adb reboot
 sleep 10
-booted() { [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
 within 180 booted
 adb shell wm dismiss-keyguard
 check "Service is back after a phone restart" within 60 back_after_kill
