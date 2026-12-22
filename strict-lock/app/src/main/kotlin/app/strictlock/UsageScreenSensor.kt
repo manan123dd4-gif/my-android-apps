@@ -29,6 +29,10 @@ class UsageScreenSensor(context: Context) : ScreenSensor {
     private var from = 0L
     private var seenAtFrom = mutableSetOf<ScreenEvent>()
 
+    /** For the service's debug dump. */
+    var last: ScreenState? = null
+        private set
+
     init {
         reset()
     }
@@ -51,7 +55,7 @@ class UsageScreenSensor(context: Context) : ScreenSensor {
             resumed = tracker.resumed(),
             floating = tracker.floating(elapsed, FLOATING_AFTER_MS),
             emptyForMs = tracker.emptyForMs(elapsed),
-        )
+        ).also { last = it }
     }
 
     private fun callState(): CallState = when (audio.mode) {

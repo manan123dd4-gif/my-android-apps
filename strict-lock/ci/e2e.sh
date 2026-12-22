@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs the real app on an emulator and tries to get past the lock.
 # This is plain Android, not One UI, so it says nothing about Samsung's own features.
-# Usage: e2e.sh blocking | lasting. The two halves run on two emulators at the same time.
+# Usage: e2e.sh blocking | restart | endings. The parts run on separate emulators at the same time.
 set -uo pipefail
-PART="${1:?blocking or lasting}"
+PART="${1:?blocking, restart or endings}"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 OUT=e2e-results
 APP=app.strictlock
@@ -22,7 +22,7 @@ result() { # ok|FAIL|info text
   if [ "$1" = FAIL ]; then
     FAILED=$((FAILED + 1))
     shot "fail-$FAILED"
-    { echo "== $2"; adb shell dumpsys activity service $APP; adb shell dumpsys activity activities | grep -E 'ResumedActivity|pinned' ; } >> "$OUT/fail-details.txt" 2>&1
+    { echo "== $2"; adb shell dumpsys activity service $APP; adb shell dumpsys activity activities | grep -E 'ResumedActivity|mode=pinned'; adb shell dumpsys usagestats | grep -E 'ACTIVITY_(RESUMED|PAUSED|STOPPED)' | tail -15; } >> "$OUT/fail-details.txt" 2>&1
   fi
 }
 check() { # text command...
@@ -155,12 +155,16 @@ check "Extending works" [ "$(tell --es do extend --ei minutes 10)" = true ]
 
 # --- calls
 adb emu gsm call 5551234 > /dev/null; sleep 4; shot incoming-call
+ringing() { dump | grep -q "call=RINGING"; }
+check "The ringing call is noticed" within 3 ringing
 check "Incoming call is not covered" holds 4 not_covering
 N="$(covers)"
 open_app -n $VICTIM_UI; sleep 1
 check "No cover while a call rings, even over a blocked app" holds 4 not_covering
 adb emu gsm accept 5551234 > /dev/null; sleep 3
-echo "audio: $(adb shell dumpsys audio | grep -m1 -iE 'mMode|- mode')"
+echo "during the call: $(dump | grep -o 'call=[A-Z]*')"
+in_call() { dump | grep -q "call=PHONE"; }
+check "The connected call is noticed" within 3 in_call
 open_app -n $VICTIM_UI; sleep 2
 check "No cover during a call" [ "$(covers)" = "$N" ]
 check "Focus still comes forward during a call" within 5 focus_on_top
@@ -168,7 +172,7 @@ adb emu gsm cancel 5551234 > /dev/null; sleep 5
 home; within 6 focus_on_top
 came_back "Blocked app after the call" -n $VICTIM_UI
 
-else
+elif [ "$PART" = restart ]; then
 
 grants
 start_lock 60 > /dev/null; within 6 focus_on_top
@@ -210,7 +214,11 @@ shot popup
 adb shell am force-stop $VICTIM; sleep 3
 check "Cover goes once the pop-up is gone" within 8 not_covering
 
+else
+
 # --- ways a lock must end
+grants
+start_lock 5 > /dev/null; within 6 focus_on_top
 check "Damaged data ends the lock" stop_lock
 check "Cover is gone" not_covering
 tell --es do allow --es pkg $VICTIM > /dev/null
@@ -243,5 +251,6 @@ echo "ended after $((SECONDS - S)) seconds"
 fi
 
 adb logcat -d -s StrictLock:* AndroidRuntime:E > "$OUT/logcat.txt"
+[ -f "$OUT/fail-details.txt" ] && { echo "::group::Details of the failures"; cut -c1-1500 "$OUT/fail-details.txt"; echo "::endgroup::"; }
 echo "$FAILED failed"
 [ $FAILED = 0 ]

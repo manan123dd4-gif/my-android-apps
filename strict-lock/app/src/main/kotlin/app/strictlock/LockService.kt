@@ -32,6 +32,7 @@ import java.io.PrintWriter
 class LockService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var surface: WindowSurface
+    private lateinit var sensor: UsageScreenSensor
     private lateinit var blocker: AppBlocker
     private var blocking = false
     private var running = false
@@ -72,7 +73,8 @@ class LockService : Service() {
         super.onCreate()
         LockNotification.createChannels(this)
         surface = WindowSurface(this, onPeek = { blocker.peek() }, onTestEnd = { hub.toggleTestEnd() })
-        blocker = ScreenBlocker(UsageScreenSensor(this), surface, SystemClock::elapsedRealtime)
+        sensor = UsageScreenSensor(this)
+        blocker = ScreenBlocker(sensor, surface, SystemClock::elapsedRealtime)
         registerReceiver(
             screenEvents,
             IntentFilter().apply {
@@ -192,6 +194,7 @@ class LockService : Service() {
         val view = hub.view.value
         writer.println("running=$running remainingMs=${view?.remainingMs} totalMs=${view?.totalMs}")
         writer.println("covering=${surface.isCovering} coversShown=${surface.coversShown}")
+        writer.println("screen=${sensor.last}")
         writer.println("roles=${hub.deviceRoles()}")
         history.forEach(writer::println)
     }
