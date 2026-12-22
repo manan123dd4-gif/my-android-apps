@@ -186,7 +186,8 @@ jobs:
           APK SHA-256: \`$sum\`
           Signing certificate SHA-256: \`$CERT\`"
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            # The tag stays where it was first made. GitHub does not let a workflow move a tag past a
+            # change to a workflow file, so the notes say which commit the APK came from.
             gh release upload "$TAG" StrictLock.apk --clobber -R "$GITHUB_REPOSITORY"
             gh release edit "$TAG" --title "StrictLock 0.1.$GITHUB_RUN_NUMBER" --notes "$notes" -R "$GITHUB_REPOSITORY"
           else
