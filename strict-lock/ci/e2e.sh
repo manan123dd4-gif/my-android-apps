@@ -85,8 +85,8 @@ came_back() { # text, then an am start command: the page must be covered and Foc
   check "$text: the cover goes away once Focus is back" within 5 not_covering
 }
 
-adb install -r apks/app/build/outputs/apk/debug/app-debug.apk > /dev/null
-adb install -r apks/e2e-victim/build/outputs/apk/debug/e2e-victim-debug.apk > /dev/null
+adb install -r apks/app/build/outputs/apk/debug/app-debug.apk > /dev/null || { echo "::error::StrictLock did not install"; exit 1; }
+adb install -r apks/e2e-victim/build/outputs/apk/debug/e2e-victim-debug.apk > /dev/null || { echo "::error::The test app did not install"; exit 1; }
 adb shell svc power stayon true
 adb shell locksettings set-disabled true > /dev/null 2>&1
 adb shell wm dismiss-keyguard
