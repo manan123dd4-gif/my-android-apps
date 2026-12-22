@@ -2,7 +2,6 @@
 # Starts a headless phone emulator on a GitHub runner.
 set -euo pipefail
 API="${API:-36}"
-IMAGE="system-images;android-$API;google_apis;x86_64"
 SDK="$ANDROID_HOME"
 ADB="$SDK/platform-tools/adb"
 MANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin | sort -V | tail -1)"
@@ -10,7 +9,12 @@ MANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin | sort -V | tail -1)"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 
-ls -l /dev/kvm || true
+# Newer versions come in several forms, such as android-37.1 and google_apis_ps16k.
+LIST="$("$MANAGER/sdkmanager" --list 2> /dev/null | grep -oE "system-images;android-$API(\.[0-9]+)?;google_apis(_ps16k)?;x86_64" | sort -uV)"
+echo "$LIST"
+IMAGE="$(tail -1 <<< "$LIST")"
+test -n "$IMAGE"
+echo "Using $IMAGE"
 "$MANAGER/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
 echo no | "$MANAGER/avdmanager" create avd --force -n strictlock -k "$IMAGE" -d pixel_7 > /dev/null
 nohup "$SDK/emulator/emulator" -avd strictlock -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \

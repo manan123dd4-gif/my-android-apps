@@ -106,7 +106,9 @@ class LockManager(private val clock: LockClock, private val store: LockStore) {
         } else {
             // A clock that now reads earlier than the last save was moved back.
             changed = saved.clockChanged || wall < saved.savedWallMs - LockRules.CLOCK_JUMP_MS
-            remaining = if (changed) saved.remainingMs else min(saved.remainingMs, saved.plannedEndWallMs - wall)
+            // With a changed clock only the saved time can be trusted. The time the phone has been on
+            // since the restart still counts, which also makes up for the moments after the last save.
+            remaining = if (changed) saved.remainingMs - elapsed else min(saved.remainingMs, saved.plannedEndWallMs - wall)
         }
         if (remaining <= 0) return finish(EndReason.TIME_UP)
 
@@ -136,7 +138,7 @@ class LockManager(private val clock: LockClock, private val store: LockStore) {
         if (!lock.clockChanged && abs((clock.wallMs() - elapsed) - lock.clockGapMs) > LockRules.CLOCK_JUMP_MS) {
             lock.clockChanged = true
             if (!checkAndSave(lock)) return finish(EndReason.DATA_DAMAGED)
-        } else if (elapsed - lock.lastSavedElapsedMs >= LockRules.SAVE_EVERY_MS) {
+        } else if (elapsed - lock.lastSavedElapsedMs >= saveEvery(lock)) {
             if (!checkAndSave(lock)) return finish(EndReason.DATA_DAMAGED)
         }
         return Status.Running(viewOf(lock))
@@ -180,6 +182,10 @@ class LockManager(private val clock: LockClock, private val store: LockStore) {
         store.clear()
         return Status.Ended(reason)
     }
+
+    /** After a clock change the saved time is all a restart can go by, so it is kept fresher. */
+    private fun saveEvery(lock: Active) =
+        if (lock.clockChanged) LockRules.SAVE_EVERY_AFTER_CLOCK_CHANGE_MS else LockRules.SAVE_EVERY_MS
 
     private fun remainingOf(lock: Active, elapsed: Long): Long {
         val passed = max(0L, elapsed - lock.anchorElapsedMs)

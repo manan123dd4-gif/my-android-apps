@@ -8,6 +8,7 @@ object LockRules {
 
     /** How often a running lock is written to storage. */
     const val SAVE_EVERY_MS = 30_000L
+    const val SAVE_EVERY_AFTER_CLOCK_CHANGE_MS = 5_000L
 
     /**
      * The gap between the wall clock and time-since-boot is constant unless someone moves the

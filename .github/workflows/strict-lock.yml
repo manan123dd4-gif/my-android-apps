@@ -78,7 +78,7 @@ jobs:
           retention-days: 3
 
   emulator:
-    name: Try the lock on an emulator (${{ matrix.part }})
+    name: Try the lock on an emulator (${{ matrix.part }}, Android API ${{ matrix.api }})
     needs: build
     # Free on a public repository. Skipped on a private one, where it would use up paid minutes.
     if: ${{ !github.event.repository.private }}
@@ -87,7 +87,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [blocking, restart, endings]
+        # The S25 runs Android 17, which is API 37.
+        include:
+          - { part: blocking, api: 36 }
+          - { part: blocking, api: 37 }
+          - { part: restart, api: 37 }
+          - { part: endings, api: 37 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,17 +107,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Start the emulator
+        env:
+          API: ${{ matrix.api }}
         run: ci/start-emulator.sh
       - name: Try the lock
         run: ci/e2e.sh ${{ matrix.part }}
-      - name: Print the screenshots (temporary)
-        if: always() && matrix.part != 'endings'
-        run: for f in e2e-results/*.png; do echo "IMG $f $(base64 -w0 "$f")"; done
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: strict-lock-emulator-results-${{ matrix.part }}
+          name: strict-lock-emulator-results-${{ matrix.part }}-${{ matrix.api }}
           path: strict-lock/e2e-results
           retention-days: 14
 

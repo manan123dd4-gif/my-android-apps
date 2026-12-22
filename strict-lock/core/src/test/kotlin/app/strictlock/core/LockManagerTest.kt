@@ -11,6 +11,9 @@ class LockManagerTest {
     private val store = FakeStore()
     private var manager = LockManager(clock, store)
 
+    /** How long the phone has been on when the lock is picked up, in [FakeClock.reboot]. */
+    private val UP = 20_000L
+
     private fun start(minutes: Long) = manager.start(minutes * MIN, setOf(NOTES), ready = true)
     private fun remaining() = manager.view()!!.remainingMs
     private fun processDies() {
@@ -211,7 +214,7 @@ class LockManagerTest {
         clock.reboot(offMs = 20 * MIN)
         processDies()
         manager.restore()
-        assertEquals(50 * MIN, remaining())
+        assertEquals(50 * MIN - UP, remaining())
     }
 
     @Test fun `clock moved back before the last save is noticed after a restart`() {
@@ -222,7 +225,7 @@ class LockManagerTest {
         clock.wall -= 3 * 60 * MIN
         processDies()
         manager.restore()
-        assertEquals(50 * MIN, remaining())
+        assertEquals(50 * MIN - UP, remaining())
         assertTrue(store.record().clockChanged)
     }
 
@@ -245,7 +248,23 @@ class LockManagerTest {
             processDies()
             manager.restore()
         }
-        assertEquals(60 * MIN, remaining())
+        assertEquals(60 * MIN - 2 * UP, remaining())
+    }
+
+    @Test fun `after a clock change a sudden restart never adds time`() {
+        for (lastSecond in 0..40) {
+            val c = FakeClock()
+            val s = FakeStore()
+            val first = LockManager(c, s)
+            first.start(60 * MIN, emptySet(), ready = true)
+            c.wall += 2 * 60 * MIN
+            repeat(60 + lastSecond) { c.pass(1_000); first.tick(true) }
+            val shown = first.view()!!.remainingMs
+            c.reboot(offMs = 0, upMs = 6_000)
+            val second = LockManager(c, s)
+            second.restore()
+            assertTrue("at $lastSecond", second.view()!!.remainingMs <= shown)
+        }
     }
 
     @Test fun `small automatic clock corrections are not a change`() {

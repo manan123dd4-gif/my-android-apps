@@ -68,8 +68,10 @@ permission is added to this list by accident.
   the screen is on, when the screen goes off, at shutdown and on every change. The phone sleeps
   while the screen is off, so there is no 30-second save then.
 - After a restart the lock uses the smaller of the saved remaining time and the time left until
-  the planned end. If the clock was changed during the lock, only the saved time counts. A
-  change means more than 5 seconds, so automatic corrections do not count.
+  the planned end. If the clock was changed during the lock, only the saved time counts, minus the
+  time the phone has been on since the restart. From that change on, the time is saved every 5
+  seconds, so a sudden restart cannot add time. A change means more than 5 seconds, so automatic
+  corrections do not count.
 - Remaining time only goes up when you extend. The total, counting time already passed, never
   goes above 3 hours.
 
