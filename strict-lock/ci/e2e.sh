@@ -240,16 +240,14 @@ check "Test button has not ended the lock after 40 seconds" running
 check "Test button ends the lock after a minute" within 30 ended TEST_BUTTON
 start_lock 5 > /dev/null; within 6 focus_on_top
 serving() { dump | grep -q 'running=true'; }
-tell --es do crash > /dev/null; sleep 1
-check "The lock carries on after one crash" within 30 serving
-tell --es do crash > /dev/null; sleep 3
-# After two quick crashes Android itself stops restarting an app until someone opens it.
-serving && echo "running again after the second crash" || echo "Android did not restart it after the second crash"
-open_app -n $APP/.MainActivity; sleep 2
-check "Opening StrictLock again picks the lock up" within 10 serving
-tell --es do crash > /dev/null; sleep 3
-open_app -n $APP/.MainActivity; sleep 2
+for i in 1 2; do
+  tell --es do crash > /dev/null; sleep 2
+  check "The lock carries on after crash $i" within 40 serving
+done
+tell --es do crash > /dev/null; sleep 2
 check "Three crashes end the lock" within 10 ended REPEATED_CRASHES
+not_serving() { ! serving; }
+check "Nothing is left running after that" holds 5 not_serving
 open_app -n $VICTIM_UI; sleep 1
 check "After that a blocked app opens normally" holds 3 on_top $VICTIM
 

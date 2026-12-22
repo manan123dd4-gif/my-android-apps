@@ -111,6 +111,7 @@ jobs:
           API: ${{ matrix.api }}
         run: ci/start-emulator.sh
       - name: Try the lock
+        timeout-minutes: 14
         run: ci/e2e.sh ${{ matrix.part }}
       - name: Keep the screenshots
         if: always()
