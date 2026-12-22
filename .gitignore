@@ -1,0 +1,25 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.idea/
+*.iml
+.DS_Store
+
+# Signing material must never be committed
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+*.b64
+keystore.properties
+signing.properties
+
+# Built apps come from GitHub Releases, not from git
+*.apk
+*.aab
+*.idsig
