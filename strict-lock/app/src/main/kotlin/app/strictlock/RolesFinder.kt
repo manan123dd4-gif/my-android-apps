@@ -57,10 +57,13 @@ class RolesFinder(private val context: Context) {
     /** Apps that could remove StrictLock if they were allowed. */
     fun appStores(): Set<String> = activities(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}")))
 
-    private fun contacts(): Set<String> = setOfNotNull(
-        default(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)),
-        default(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CONTACTS)),
-    ).filter(::isSystem).toSet()
+    private fun contacts(): Set<String> {
+        val view = Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CONTACTS)
+        return setOfNotNull(default(view), default(main)).filter(::isSystem).toSet()
+            // No default chosen: allow every contacts app that came with the phone.
+            .ifEmpty { (activities(view) + activities(main)).filter(::isSystem).toSet() }
+    }
 
     /** The system's own in-call screen. Samsung keeps it in a separate app from the phone app. */
     private fun callScreens(): Set<String> {

@@ -109,15 +109,38 @@ blocked app to show for a fraction of a second before the cover.
 | **Split screen** | Seen, because both halves are in front. Covered as soon as one half is blocked |
 | **Edge panel** | An app opened from it is caught. The panel itself is a system window, so tools inside it stay usable |
 | **Recent apps** | Counts as the home screen, so Focus comes back. Previews are visible for a moment |
-| **Picture-in-picture** | A blocked app's floating video is pushed out by opening another one for a moment. If that fails three times it keeps playing |
+| **Picture-in-picture** | A blocked app's floating window is pushed out by opening another one for a moment. If that fails three times in a row it stays |
 | **Internet calls** | During a WhatsApp or similar call StrictLock cannot tell which app holds the call, so only Settings and uninstall stay closed |
 | **An app that keeps the phone in call mode** | Same effect as an internet call for as long as it does so |
 | **Allowed apps that contain a browser or a store** | StrictLock sees the app, not the page inside it. App stores can uninstall StrictLock and carry a warning in the list |
+| **System apps with no icon** | Allowed, because photo and file pickers are among them. A built-in video player or phone search without an icon stays usable too |
 | **Camera from the lock screen** | Anything that opens on top of the lock screen is left alone, because covering it could hide a call or an alarm |
 | **Samsung home screen, uninstall by long press** | Focus normally comes back first. A very fast tap may win |
 | **Just after a restart** | Between unlocking and Android starting the service there can be a short gap |
 | **Sound** | Music or a podcast from a blocked app can go on playing behind the Focus screen |
 | **Smart watch, tablet, laptop** | Not covered |
+
+## What is tested, and what is not
+
+**On every build:** 73 unit tests cover the timer, saving, restart, clock changes, damaged data,
+lost permission, always-allowed apps, crashes and the blocking decisions. Then a script uses the
+real app on an Android 16 emulator: Home, Back and recent apps, a blocked app, Settings, app info,
+uninstall, a floating window, quick settings, an incoming and an active call, a moved clock, a
+killed app, a phone restart, damaged data, a removed permission, three crashes, the test button,
+and a full 5-minute lock with the screen off.
+
+**Not tested:**
+
+- Anything on a real phone, or on Samsung's One UI
+- Android 17. GitHub's Android 17 emulator crashes in its own graphics code, with or without this app
+- Split screen, pop-up view, Edge panel, Secure Folder and Dual Messenger
+- Samsung's phone, clock, messages, SOS and medical information screens
+- Real emergency calls. Do not test those by calling an emergency number
+- WhatsApp and other internet calls, and calls with the phone on silent
+- "Allow restricted settings", Auto Blocker and Samsung's battery management
+- Battery use over a long lock
+
+The steps to try on the phone are in [docs/PHONE-TEST.md](docs/PHONE-TEST.md).
 
 ## Build
 
