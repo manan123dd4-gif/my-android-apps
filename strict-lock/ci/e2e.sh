@@ -15,6 +15,9 @@ SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "| Result | Check |" >> "$SUMMARY"
 echo "| --- | --- |" >> "$SUMMARY"
 
+# No single command may hang the whole test.
+adb() { timeout 60 "$ANDROID_HOME/platform-tools/adb" "$@"; }
+
 result() { # ok|FAIL|info text
   echo "[$1] $2"
   echo "| $1 | $2 |" >> "$SUMMARY"
@@ -22,7 +25,7 @@ result() { # ok|FAIL|info text
   if [ "$1" = FAIL ]; then
     FAILED=$((FAILED + 1))
     shot "fail-$FAILED"
-    { echo "== $2"; adb shell dumpsys activity service $APP; adb shell dumpsys activity activities | grep -E 'ResumedActivity|mode=pinned'; adb shell dumpsys usagestats | grep -E 'ACTIVITY_(RESUMED|PAUSED|STOPPED)' | tail -15; } >> "$OUT/fail-details.txt" 2>&1
+    { echo "::group::Details"; adb shell dumpsys activity service $APP; adb shell dumpsys activity activities | grep -E 'ResumedActivity|mode=pinned'; adb shell dumpsys usagestats | grep -E 'ACTIVITY_(RESUMED|PAUSED|STOPPED)' | tail -15; echo "::endgroup::"; } 2>&1 | cut -c1-900
   fi
 }
 check() { # text command...
@@ -54,7 +57,8 @@ not_covering() { ! covering; }
 running() { state | grep -q 'remainingMs='; }
 ended() { state | grep -q "lastEnd=$1"; }
 remaining() { state | sed -n 's/.*remainingMs=\([0-9]*\).*/\1/p'; }
-open_app() { adb shell am start -W "$@" > /dev/null 2>&1; }
+# Waiting for the launch can hang when Focus takes over first, so it is cut short.
+open_app() { timeout 8 "$ANDROID_HOME/platform-tools/adb" shell am start -W "$@" > /dev/null 2>&1; }
 home() { adb shell input keyevent KEYCODE_HOME; }
 grants() {
   adb shell appops set $APP GET_USAGE_STATS allow
@@ -198,7 +202,9 @@ came_back "Blocked app after the kill" -n $VICTIM_UI
 # --- phone restart
 A="$(remaining)"
 adb reboot
-adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+sleep 10
+booted() { [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
+within 180 booted
 adb shell wm dismiss-keyguard
 check "Service is back after a phone restart" within 60 back_after_kill
 B="$(remaining)"
@@ -233,7 +239,16 @@ tell --es do testend > /dev/null; sleep 40
 check "Test button has not ended the lock after 40 seconds" running
 check "Test button ends the lock after a minute" within 30 ended TEST_BUTTON
 start_lock 5 > /dev/null; within 6 focus_on_top
-for i in 1 2 3; do tell --es do crash > /dev/null; sleep 4; done
+serving() { dump | grep -q 'running=true'; }
+tell --es do crash > /dev/null; sleep 1
+check "The lock carries on after one crash" within 30 serving
+tell --es do crash > /dev/null; sleep 3
+# After two quick crashes Android itself stops restarting an app until someone opens it.
+serving && echo "running again after the second crash" || echo "Android did not restart it after the second crash"
+open_app -n $APP/.MainActivity; sleep 2
+check "Opening StrictLock again picks the lock up" within 10 serving
+tell --es do crash > /dev/null; sleep 3
+open_app -n $APP/.MainActivity; sleep 2
 check "Three crashes end the lock" within 10 ended REPEATED_CRASHES
 open_app -n $VICTIM_UI; sleep 1
 check "After that a blocked app opens normally" holds 3 on_top $VICTIM
@@ -251,6 +266,5 @@ echo "ended after $((SECONDS - S)) seconds"
 fi
 
 adb logcat -d -s StrictLock:* AndroidRuntime:E > "$OUT/logcat.txt"
-[ -f "$OUT/fail-details.txt" ] && { echo "::group::Details of the failures"; cut -c1-1500 "$OUT/fail-details.txt"; echo "::endgroup::"; }
 echo "$FAILED failed"
 [ $FAILED = 0 ]

@@ -47,6 +47,12 @@ class BlockerTest {
         assertFalse(cover)
     }
 
+    @Test fun `recent apps opened over Focus or an allowed app brings Focus back`() {
+        assertTrue(decide(state(ref(OWN), ref(HOME))) is BlockAction.Focus)
+        assertTrue(decide(state(ref(NOTES), ref(HOME))) is BlockAction.Focus)
+        assertEquals(BlockAction.Clear, decide(state(ref(HOME), ref(NOTES))))
+    }
+
     @Test fun `allowed app is left alone`() {
         screen = state(ref(NOTES))
         assertEquals(BlockAction.Clear, blocker.check())

@@ -32,9 +32,9 @@ object InstalledApps {
             .sortedWith(compareByDescending<AppItem> { it.fixed }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 
-    /** The allowed apps that can be opened from the Focus screen. */
+    /** The allowed apps for the Focus screen. The phone app has its own button there. */
     fun openable(context: Context, packages: Set<String>): List<AppItem> =
-        packages.filter { context.packageManager.getLaunchIntentForPackage(it) != null }
+        (packages - setOfNotNull(phoneIntent(context).`package`)).filter { context.packageManager.getLaunchIntentForPackage(it) != null }
             .mapNotNull { load(context, it, fixed = false, risky = false) }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
 

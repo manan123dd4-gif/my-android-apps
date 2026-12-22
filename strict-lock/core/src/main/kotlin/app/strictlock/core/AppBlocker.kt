@@ -37,6 +37,7 @@ data class ScreenState(
     val interactive: Boolean,
     val keyguardLocked: Boolean,
     val call: CallState,
+    /** Everything in front, the most recently opened last. */
     val resumed: List<ScreenRef>,
     /** Partly visible for a while: picture-in-picture or similar. */
     val floating: List<ScreenRef> = emptyList(),
@@ -88,7 +89,9 @@ object BlockDecision {
         if (blocked != null) return BlockAction.CoverAndFocus(blocked, protectedScreen = false)
 
         val usable = verdicts.values.any { it == Verdict.OWN || it == Verdict.ALLOWED }
-        if (!usable && Verdict.HOME in verdicts.values) return BlockAction.Focus("home screen")
+        // The home app also draws the recent apps view, and the app behind it can still count as open.
+        val homeInFront = state.resumed.lastOrNull()?.let(verdicts::get) == Verdict.HOME
+        if (homeInFront || (!usable && Verdict.HOME in verdicts.values)) return BlockAction.Focus("home screen")
         if (state.resumed.isEmpty() && state.emptyForMs >= EMPTY_LIMIT_MS) return BlockAction.Focus("nothing visible to StrictLock")
 
         val floating = state.floating.firstOrNull {
