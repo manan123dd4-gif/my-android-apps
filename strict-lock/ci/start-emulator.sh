@@ -20,8 +20,11 @@ echo no | "$MANAGER/avdmanager" create avd --force -n strictlock -k "$IMAGE" -d 
 # The default storage is too small to install anything on the newest images.
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/strictlock.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/strictlock.avd/config.ini"
+# The Android 17 image stops with a graphics error unless direct memory is off.
+EXTRA=()
+if [ "${API%%.*}" -ge 37 ]; then EXTRA=(-feature -GLDirectMem); fi
 nohup "$SDK/emulator/emulator" -avd strictlock -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
-  -no-snapshot -camera-back none -camera-front none -memory 6144 -cores 4 > /tmp/emulator.log 2>&1 &
+  -no-snapshot -camera-back none -camera-front none -memory 6144 -cores 4 "${EXTRA[@]}" > /tmp/emulator.log 2>&1 &
 PID=$!
 for _ in $(seq 150); do
   if ! kill -0 "$PID" 2> /dev/null; then

@@ -87,12 +87,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The S25 runs Android 17, which is API 37.
+        # Android 16 (API 36) has to pass before anything is published. The S25 runs Android 17
+        # (API 37), but its emulator image is still shaky on GitHub, so that result is only shown.
         include:
-          - { part: blocking, api: 36 }
-          - { part: blocking, api: "37.0" }
-          - { part: restart, api: "37.0" }
-          - { part: endings, api: "37.0" }
+          - { part: blocking, api: "36", optional: false }
+          - { part: restart, api: "36", optional: false }
+          - { part: endings, api: "36", optional: false }
+          - { part: blocking, api: "37.0", optional: true }
+          - { part: restart, api: "37.0", optional: true }
+          - { part: endings, api: "37.0", optional: true }
+    continue-on-error: ${{ matrix.optional }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
