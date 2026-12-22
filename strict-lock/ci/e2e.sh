@@ -73,6 +73,8 @@ stop_lock() { # Uses the real "damaged data" path, which is the quickest way out
 }
 came_back() { # text, then an am start command: the page must be covered and Focus must return
   local text="$1" before; shift
+  # Let the last switch settle, or Focus can win before the page has even appeared.
+  within 5 focus_on_top; sleep 2
   before="$(covers)"
   open_app "$@"
   if within 5 focus_on_top && [ "$(covers)" -gt "$before" ]; then
