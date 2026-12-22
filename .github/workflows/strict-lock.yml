@@ -90,9 +90,9 @@ jobs:
         # The S25 runs Android 17, which is API 37.
         include:
           - { part: blocking, api: 36 }
-          - { part: blocking, api: 37 }
-          - { part: restart, api: 37 }
-          - { part: endings, api: 37 }
+          - { part: blocking, api: "37.0" }
+          - { part: restart, api: "37.0" }
+          - { part: endings, api: "37.0" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
