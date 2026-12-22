@@ -71,10 +71,13 @@ stop_lock() { # Uses the real "damaged data" path, which is the quickest way out
   tell --es do damage > /dev/null
   within 40 ended DATA_DAMAGED
 }
+calm() { dump | grep -E '^ *[0-9]+ (Clear|Focus|Cover|Close)' | tail -1 | grep -q Clear; }
+calm_for_two_seconds() { holds 2 calm; }
 came_back() { # text, then an am start command: the page must be covered and Focus must return
   local text="$1" before; shift
-  # Let the last switch settle, or Focus can win before the page has even appeared.
-  within 5 focus_on_top; sleep 2
+  # Wait until the lock has nothing left to do. Otherwise a Focus launch from the previous check
+  # can win before the page has even appeared, and then there is nothing to cover.
+  within 5 focus_on_top; within 15 calm_for_two_seconds
   before="$(covers)"
   open_app "$@"
   if within 5 focus_on_top && [ "$(covers)" -gt "$before" ]; then
