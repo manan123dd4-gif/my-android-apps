@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.strictlock.ui.FocusScreen
 import app.strictlock.ui.StrictLockTheme
+import kotlinx.coroutines.delay
 
 /** The full-screen page shown during a lock. */
 class FocusActivity : ComponentActivity() {
@@ -38,7 +39,11 @@ class FocusActivity : ComponentActivity() {
                 }
             }
             LaunchedEffect(lock == null) {
-                if (lock == null && !hub.lockSaved()) finishAndRemoveTask()
+                // A saved lock may still be on its way back, so wait until it is running or gone.
+                while (lock == null) {
+                    if (!hub.lockSaved()) finishAndRemoveTask()
+                    delay(300)
+                }
             }
         }
     }

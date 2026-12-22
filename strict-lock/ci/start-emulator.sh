@@ -4,12 +4,30 @@ set -euo pipefail
 API="${API:-36}"
 IMAGE="system-images;android-$API;google_apis;x86_64"
 SDK="$ANDROID_HOME"
+ADB="$SDK/platform-tools/adb"
 MANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin | sort -V | tail -1)"
+# avdmanager and the emulator look in different places unless both are told.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
-yes 2>/dev/null | "$MANAGER/sdkmanager" --licenses > /dev/null || true
+ls -l /dev/kvm || true
 "$MANAGER/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
-echo no | "$MANAGER/avdmanager" create avd --force -n strictlock -k "$IMAGE" -d pixel_7
+echo no | "$MANAGER/avdmanager" create avd --force -n strictlock -k "$IMAGE" -d pixel_7 > /dev/null
 nohup "$SDK/emulator/emulator" -avd strictlock -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
-  -no-snapshot -camera-back none -memory 4096 > /tmp/emulator.log 2>&1 &
-timeout 420 "$SDK/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-"$SDK/platform-tools/adb" shell getprop ro.build.fingerprint
+  -no-snapshot -camera-back none -camera-front none -memory 4096 > /tmp/emulator.log 2>&1 &
+PID=$!
+for _ in $(seq 150); do
+  if ! kill -0 "$PID" 2> /dev/null; then
+    echo "::error::The emulator stopped"
+    cat /tmp/emulator.log
+    exit 1
+  fi
+  if [ "$("$ADB" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
+    "$ADB" shell getprop ro.build.fingerprint
+    exit 0
+  fi
+  sleep 2
+done
+echo "::error::The emulator did not finish starting"
+tail -50 /tmp/emulator.log
+exit 1

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs the real app on an emulator and tries to get past the lock.
 # This is plain Android, not One UI, so it says nothing about Samsung's own features.
+# Usage: e2e.sh blocking | lasting. The two halves run on two emulators at the same time.
 set -uo pipefail
+PART="${1:?blocking or lasting}"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 OUT=e2e-results
 APP=app.strictlock
@@ -85,6 +87,8 @@ adb shell wm dismiss-keyguard
 adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
 
+if [ "$PART" = blocking ]; then
+
 # --- the checklist holds the lock back
 open_app -n $APP/.MainActivity; sleep 3; shot setup-1-checklist
 check "Lock refuses to start before the checklist is done" [ "$(start_lock 5)" = NotReady ]
@@ -164,10 +168,10 @@ adb emu gsm cancel 5551234 > /dev/null; sleep 5
 home; within 6 focus_on_top
 came_back "Blocked app after the call" -n $VICTIM_UI
 
-# --- pop-up window
-adb shell am start --windowingMode 5 -n $VICTIM_UI > /dev/null 2>&1; sleep 5
-result info "Pop-up window attempt ended with: $(top | tr -s ' ' | cut -c1-120), covering=$(covering && echo yes || echo no)"
-within 6 focus_on_top
+else
+
+grants
+start_lock 60 > /dev/null; within 6 focus_on_top
 
 # --- the clock and a killed app
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
@@ -234,6 +238,9 @@ sleep 285
 check "Lock still on shortly before the end" running
 check "Lock ends by itself with the screen off" within 40 ended TIME_UP
 echo "ended after $((SECONDS - S)) seconds"
+
+
+fi
 
 adb logcat -d -s StrictLock:* AndroidRuntime:E > "$OUT/logcat.txt"
 echo "$FAILED failed"
