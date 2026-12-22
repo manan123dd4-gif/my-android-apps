@@ -1,0 +1,9 @@
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+android.permission.PACKAGE_USAGE_STATS
+android.permission.POST_NOTIFICATIONS
+android.permission.QUERY_ALL_PACKAGES
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+android.permission.SYSTEM_ALERT_WINDOW
+app.strictlock.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

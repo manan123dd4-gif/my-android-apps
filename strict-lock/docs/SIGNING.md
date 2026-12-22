@@ -27,7 +27,7 @@ If PowerShell says `keytool` is not recognised, start the second line with
 The repository must be public first, because GitHub's free plan offers environments only on
 public repositories.
 
-1. Open the repository, then **Settings**, then **Environments**, then **New environment**.
+1. Open the repository, then **Settings**, then **Environments**, then **New environment**. If `strict-lock-release` is already listed, open that one instead.
 2. Name it exactly `strict-lock-release` and press **Configure environment**.
 3. Under **Deployment branches and tags** choose **Selected branches and tags**, press
    **Add deployment branch or tag rule**, type `main` and save. This is what stops a pull
